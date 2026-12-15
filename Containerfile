@@ -202,7 +202,9 @@ RUN sed -i 's/^NAME=.*/NAME="MinkOS"/' /usr/lib/os-release && \
 #   gx          -> *-gx / *-gx-nvidia variants only
 #   vx          -> *-vx / *-vx-nvidia variants only (layered on top of dx)
 # `cp -a src/. /` merges directory contents onto root without clobbering
-# the whole tree.
+# the whole tree. Git keeps no read-only modes and sudo ignores a sudoers
+# drop-in others can read, so the drop-ins are made 0440 and visudo fails the
+# build on any rule sudo would reject.
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     cp -a /ctx/system_files/mx/. / && \
     case "${IMAGE_NAME}" in \
@@ -220,7 +222,9 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     case "${IMAGE_NAME}" in \
         *-vx|*-vx-*) cp -a /ctx/system_files/vx/. / ;; \
         *) : ;; \
-    esac
+    esac && \
+    chmod 0440 /etc/sudoers.d/* && \
+    visudo -c -q
 
 # ── Disable broken/unwanted services ──────────────────────────
 RUN systemctl disable flatpak-add-fedora-repos.service && \
