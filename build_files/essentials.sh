@@ -14,6 +14,7 @@ BUILD_TOOLS=(
   rar
   tar
   zip
+  cpio
   file
   just
   make

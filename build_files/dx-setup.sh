@@ -27,10 +27,18 @@ DOCKER=(
   docker-compose-plugin
 )
 
+# rootlesskit + slirp4netns are the rootless runtime for BOTH rootless
+# nerdctl (containerd-rootless.sh) and rootless docker (dockerd-rootless.sh).
+# containerd-rootless.sh has no pasta fallback, so slirp4netns is required;
+# rootlesskit also needs `ip` (iproute, installed for all variants in mx-setup.sh).
+# docker-buildkit (buildkitd/buildctl) is what `nerdctl build` talks to;
+# its units are in system_files/dx (rootful socket + rootless user unit).
 NERDCTL=(
   nerdctl
   rootlesskit
+  slirp4netns
   fuse-overlayfs
+  docker-buildkit
   stargz-snapshotter
   containernetworking-plugins
 )
@@ -151,6 +159,39 @@ ALL_PACKAGES=(
 )
 
 dnf install -y --setopt=install_weak_deps=False "${ALL_PACKAGES[@]}"
+
+# ---------------------------------------------------------------------------
+# Rootless docker launcher (dockerd-rootless.sh)
+#
+# The user docker.service runs it on every start: it wraps dockerd in
+# rootlesskit (user namespace + slirp4netns network + port forwarding).
+# It only ships in docker-ce-rootless-extras from Docker's official repo,
+# which bundles its own /usr/bin/rootlesskit and Conflicts: rootlesskit — so
+# it can't sit next to Fedora's rootlesskit that rootless nerdctl needs.
+# dockerd-rootless.sh falls back to the `rootlesskit` on PATH, so pull just
+# that script out of the RPM matching the installed docker-ce, after
+# checking Docker's signature in a throwaway keyring (nothing is left in the
+# image's rpmdb or repo list). dockerd-rootless-setuptool.sh is not needed:
+# the image already ships the unit and the CLI context helper it would create.
+# ---------------------------------------------------------------------------
+DOCKER_EVR="$(rpm -q --qf '%{VERSION}-%{RELEASE}' docker-ce)"
+ROOTLESS_TMP="$(mktemp -d)"
+# shellcheck disable=SC2016  # $releasever/$basearch are expanded by dnf, not bash
+dnf download -y --destdir "${ROOTLESS_TMP}" \
+  --repofrompath='docker-ce-upstream,https://download.docker.com/linux/fedora/$releasever/$basearch/stable' \
+  --repo=docker-ce-upstream \
+  "docker-ce-rootless-extras-${DOCKER_EVR}"
+curl -fsSL --retry 3 https://download.docker.com/linux/fedora/gpg -o "${ROOTLESS_TMP}/docker.gpg"
+mkdir -p "${ROOTLESS_TMP}/rpmdb"
+rpmkeys --dbpath "${ROOTLESS_TMP}/rpmdb" --import "${ROOTLESS_TMP}/docker.gpg"
+rpmkeys --dbpath "${ROOTLESS_TMP}/rpmdb" --checksig "${ROOTLESS_TMP}"/docker-ce-rootless-extras-*.rpm
+(
+  cd "${ROOTLESS_TMP}"
+  rpm2archive -n - < docker-ce-rootless-extras-*.rpm |
+    tar -x ./usr/bin/dockerd-rootless.sh
+)
+install -m 0755 "${ROOTLESS_TMP}/usr/bin/dockerd-rootless.sh" /usr/bin/
+rm -rf "${ROOTLESS_TMP}"
 
 # Settings
 systemctl enable containerd.service

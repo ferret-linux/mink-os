@@ -198,6 +198,7 @@ PODMAN_ENV=(
 NETWORKING=(
   bluez
   avahi
+  iproute
   firewalld
   bluez-libs
   cifs-utils

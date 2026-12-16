@@ -7,15 +7,13 @@ set -euo pipefail
 
 # ── CONFIG — add or remove groups here as needed ──────────────
 GROUPS_TO_ADD=(
-    gamemode    # gamemode needs it
+    i2c         # low-latency peripherals
     kvm         # kernel virtual machine
+    incus       # basic Incus options
     input       # input device access (/dev/input/*)
-    docker      # docker access
     plugdev     # openrazer needs it
     libvirt     # kvm/libvirt needs it
-    i2c         # low-latency peripherals
-    incus       # basic Incus options
-    incus-admin # full Incus options
+    gamemode    # gamemode needs it
 )
 UID_MIN=1000
 UID_MAX=60000   # exclusive — effective human range: 1000–59999

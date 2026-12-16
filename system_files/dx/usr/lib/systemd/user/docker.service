@@ -1,0 +1,35 @@
+# /usr/lib/systemd/user/docker.service — rootless Docker, one per user.
+# Mirrors the unit upstream dockerd-rootless-setuptool.sh would write, shipped in the
+# image so it is enabled globally (see Containerfile). Rootful docker stays
+# the system docker.service; this is `systemctl --user ... docker`.
+[Unit]
+Description=Docker Application Container Engine (Rootless)
+Documentation=https://docs.docker.com/go/rootless/
+Requires=dbus.socket
+After=dbus.socket
+# Skip root and system accounts (display-manager greeters etc.): root has the
+# rootful daemon, and system users have no /etc/subuid ranges.
+ConditionUser=!@system
+
+[Service]
+Environment=PATH=/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin
+ExecStart=/usr/bin/dockerd-rootless.sh
+# Create the "rootless" CLI context on first start and make it current.
+ExecStartPost=-/usr/libexec/docker-rootless-context
+ExecReload=/bin/kill -s HUP $MAINPID
+TimeoutSec=0
+RestartSec=2
+Restart=always
+StartLimitBurst=3
+StartLimitInterval=60s
+LimitNOFILE=infinity
+LimitNPROC=infinity
+LimitCORE=infinity
+TasksMax=infinity
+Delegate=yes
+Type=notify
+NotifyAccess=all
+KillMode=mixed
+
+[Install]
+WantedBy=default.target

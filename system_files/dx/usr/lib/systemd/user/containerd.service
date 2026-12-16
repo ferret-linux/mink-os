@@ -1,0 +1,32 @@
+# /usr/lib/systemd/user/containerd.service — rootless containerd for nerdctl.
+# Mirrors the unit containerd-rootless-setuptool.sh would write. A plain
+# `nerdctl` as a normal user talks to this one; `sudo nerdctl` uses the
+# rootful system containerd.service.
+[Unit]
+Description=containerd (Rootless)
+Documentation=https://github.com/containerd/nerdctl/blob/main/docs/rootless.md
+Requires=dbus.socket
+After=dbus.socket
+# Skip root and system accounts (display-manager greeters etc.): root has the
+# rootful daemon, and system users have no /etc/subuid ranges.
+ConditionUser=!@system
+
+[Service]
+Environment=PATH=/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin
+ExecStart=/usr/bin/containerd-rootless.sh
+ExecReload=/bin/kill -s HUP $MAINPID
+TimeoutSec=0
+RestartSec=2
+Restart=always
+StartLimitBurst=3
+StartLimitInterval=60s
+LimitNOFILE=infinity
+LimitNPROC=infinity
+LimitCORE=infinity
+TasksMax=infinity
+Delegate=yes
+Type=simple
+KillMode=mixed
+
+[Install]
+WantedBy=default.target

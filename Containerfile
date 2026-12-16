@@ -248,6 +248,18 @@ RUN systemctl enable ferret-libvirt-fix.service || true && \
     systemctl enable ferret-groups.service && \
     systemctl enable ferret-rfkill.service
 
+# ── Rootless docker + rootless nerdctl (*-dx / *-vx variants only) ──
+# Per-user daemons (system_files/dx/usr/lib/systemd/user/), started at login
+# for every human user. Rootful docker/containerd are enabled in dx-setup.sh.
+# BuildKit backs `nerdctl build`: socket-activated for rootful, and a user
+# unit inside each user's rootless containerd for rootless.
+RUN case "${IMAGE_NAME}" in \
+        *-dx|*-dx-*|*-vx|*-vx-*) \
+            systemctl enable buildkit.socket && \
+            systemctl --global enable docker.service containerd.service buildkit.service ;; \
+        *) : ;; \
+    esac
+
 # ── Shell defaults & Plymouth theme cleanup ───────────────────
 RUN sed -i 's|^SHELL=.*|SHELL=/usr/bin/zsh|' /etc/default/useradd && \
     rm -rf /usr/share/plymouth/themes/charge && \

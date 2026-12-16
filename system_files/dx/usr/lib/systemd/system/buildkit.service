@@ -1,0 +1,14 @@
+# /usr/lib/systemd/system/buildkit.service — rootful BuildKit for `sudo nerdctl build`.
+# Builds run on the rootful containerd (containerd worker, not runc/OCI).
+[Unit]
+Description=BuildKit (rootful, for nerdctl)
+Documentation=https://github.com/moby/buildkit
+Requires=buildkit.socket containerd.service
+After=buildkit.socket containerd.service
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/buildkitd --addr fd:// --oci-worker=false --containerd-worker=true
+
+[Install]
+WantedBy=multi-user.target

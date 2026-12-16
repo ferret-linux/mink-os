@@ -1,0 +1,13 @@
+# /usr/lib/systemd/system/buildkit.socket — rootful BuildKit for `sudo nerdctl build`.
+# Socket-activated: buildkitd only starts on the first build. Docker doesn't
+# use this (dockerd has BuildKit built in), nor does podman (buildah).
+[Unit]
+Description=BuildKit (rootful, for nerdctl)
+Documentation=https://github.com/moby/buildkit
+
+[Socket]
+ListenStream=/run/buildkit/buildkitd.sock
+SocketMode=0660
+
+[Install]
+WantedBy=sockets.target

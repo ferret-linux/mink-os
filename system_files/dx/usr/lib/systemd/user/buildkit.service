@@ -1,0 +1,27 @@
+# /usr/lib/systemd/user/buildkit.service — rootless BuildKit for `nerdctl build`.
+# Mirrors the unit `containerd-rootless-setuptool.sh install-buildkit-containerd`
+# would write: buildkitd runs inside this user's rootless containerd namespaces
+# and listens on $XDG_RUNTIME_DIR/buildkit/buildkitd.sock, where nerdctl looks.
+[Unit]
+Description=BuildKit (Rootless)
+Documentation=https://github.com/containerd/nerdctl/blob/main/docs/build.md
+PartOf=containerd.service
+After=containerd.service
+# Skip root and system accounts, like the rootless containerd it runs inside.
+ConditionUser=!@system
+
+[Service]
+Environment=PATH=/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin
+# containerd.service is Type=simple, so wait for rootlesskit's namespaces.
+ExecStartPre=/bin/sh -c 'until [ -e "%t/containerd-rootless/child_pid" ]; do sleep 1; done'
+TimeoutStartSec=90
+# Fedora ships CNI plugins in /usr/libexec/cni, not buildkit's /opt/cni/bin.
+ExecStart=/usr/bin/containerd-rootless-setuptool.sh nsenter -- buildkitd --oci-worker=false --containerd-worker=true --containerd-worker-rootless=true --containerd-worker-net=bridge --containerd-cni-binary-dir=/usr/libexec/cni
+ExecReload=/bin/kill -s HUP $MAINPID
+RestartSec=2
+Restart=always
+Type=simple
+KillMode=mixed
+
+[Install]
+WantedBy=default.target

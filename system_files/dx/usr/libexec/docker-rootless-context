@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# ================================================================
+#  Rootless docker CLI context — run by the user docker.service
+#  Ferret Project : github.com/ferret-project
+# ================================================================
+# What upstream `dockerd-rootless-setuptool.sh install` would do: create a
+# "rootless" context pointing at this user's rootless dockerd and make it
+# current, so a plain `docker` uses rootless mode. Only on first creation,
+# so a later `docker context use default` (rootful) sticks.
+set -euo pipefail
+
+: "${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}"
+
+if docker --context=default context inspect rootless &>/dev/null; then
+    exit 0
+fi
+
+docker --context=default context create rootless \
+    --docker "host=unix://${XDG_RUNTIME_DIR}/docker.sock" \
+    --description "Rootless mode"
+docker --context=default context use rootless
