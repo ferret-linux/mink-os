@@ -1,0 +1,24 @@
+# Device access for the groups in sysusers.d/ferret-mx.conf.
+#
+# kvm, video, render and input restate systemd's 50-udev-default.rules with
+# the same groups and modes, so MinkOS doesn't depend on those defaults
+# staying as they are. i2c is MinkOS's own.
+
+# input: keyboards, mice, gamepads (/dev/input/*)
+SUBSYSTEM=="input", GROUP="input", MODE="0660"
+
+# video: display devices and cameras
+SUBSYSTEM=="drm", KERNEL!="renderD*", GROUP="video", MODE="0660"
+SUBSYSTEM=="video4linux", GROUP="video", MODE="0660"
+
+# render: GPU compute and NPUs, open to everyone as in systemd's defaults
+SUBSYSTEM=="drm", KERNEL=="renderD*", GROUP="render", MODE="0666"
+SUBSYSTEM=="kfd", GROUP="render", MODE="0666"
+SUBSYSTEM=="accel", GROUP="render", MODE="0666"
+
+# kvm: hardware virtualization, open to everyone as in systemd's defaults
+KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"
+
+# i2c: OpenRGB lighting, ddcutil monitor control (needs i2c-dev, loaded by
+# modules-load.d/i2c-dev.conf)
+KERNEL=="i2c-[0-9]*", GROUP="i2c", MODE="0660"

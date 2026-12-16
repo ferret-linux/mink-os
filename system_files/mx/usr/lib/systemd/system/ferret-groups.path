@@ -1,0 +1,13 @@
+# /usr/lib/systemd/system/ferret-groups.path
+# Runs ferret-groups.service whenever /etc/passwd changes, so a user added
+# after boot gets the groups at once rather than at the next boot.
+# (Adding users to groups changes only /etc/group, so this doesn't loop.)
+[Unit]
+Description=Add new users to MinkOS's system groups
+
+[Path]
+PathChanged=/etc/passwd
+Unit=ferret-groups.service
+
+[Install]
+WantedBy=paths.target

@@ -269,6 +269,7 @@ RUN systemctl enable ferret-libvirt-fix.service || true && \
     systemctl enable ferret-hostname.service && \
     systemctl enable ferret-flatpak.service && \
     systemctl enable ferret-groups.service && \
+    systemctl enable ferret-groups.path && \
     systemctl enable ferret-rfkill.service
 
 # ── Rootless docker + rootless nerdctl (*-dx / *-vx / *-ax variants only) ──
@@ -307,11 +308,13 @@ RUN rm -rf /usr/share/applications/input-remapper-gtk.desktop && \
     rm -rf /usr/share/applications/yazi.desktop
 
 # ── Groups and system users, made at build time ────────────────
-# Every sysusers.d declaration (packages' and system_files') goes into the
-# image's /etc/group and /etc/passwd now. The sysusers.d files stay as the
-# backup: systemd-sysusers re-creates any that are missing at every boot,
-# which is what keeps them on machines whose /etc/group was changed locally.
-RUN systemd-sysusers
+# groups.sh creates every group and user that system_files' ferret-*.conf
+# (and the packages) declare in sysusers.d, in the image's /etc/group and
+# /etc/passwd, and fails on conflicting declarations. The sysusers.d files
+# stay as the backup: systemd-sysusers re-creates anything missing at every
+# boot, which keeps the groups on machines whose /etc/group changed locally.
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    bash /ctx/groups.sh
 
 # ── Verify the image ────────────────────────────────────────────
 # Fails the build on a missing group or system user, a service not enabled,

@@ -3,8 +3,8 @@
 # missing: groups and system users, enabled services, commands, the AI
 # backends' libraries, and the system_files overlays.
 #
-# Groups are made at build time (the Containerfile runs systemd-sysusers just
-# before this). Each must also be declared in sysusers.d: an image update
+# Groups are made at build time (groups.sh runs just before this). Each must
+# also be declared in MinkOS's own sysusers.d/ferret-*.conf: an image update
 # doesn't merge new groups into an /etc/group a machine has changed, but
 # systemd-sysusers adds any missing ones at every boot.
 
@@ -45,7 +45,9 @@ echo "Verifying ${IMAGE_NAME} (system_files: ${flavors[*]})"
 
 # ── Groups and system users ────────────────────────────────────────────────────
 echo "Groups and system users:"
-sysusers=$(systemd-sysusers --cat-config)
+# Only MinkOS's own declarations count: a group must not depend on a package
+# happening to declare it.
+sysusers=$(cat /usr/lib/sysusers.d/ferret-*.conf)
 
 declared() {  # declared <g|u> <name>
   local kind=$1 name=$2
@@ -63,7 +65,7 @@ check_group() {
   if [[ -z $found ]]; then
     bad "group $group does not exist in the image"
   elif ! declared g "$group"; then
-    bad "group $group exists but no sysusers.d file declares it (it would go missing on updated machines)"
+    bad "group $group exists but no sysusers.d/ferret-*.conf declares it (it would go missing on updated machines)"
   else
     ok "group $group"
   fi
@@ -75,7 +77,7 @@ check_user() {
   if [[ -z $found ]]; then
     bad "user $user does not exist in the image"
   elif ! declared u "$user"; then
-    bad "user $user exists but no sysusers.d file declares it"
+    bad "user $user exists but no sysusers.d/ferret-*.conf declares it"
   else
     ok "user $user"
   fi
@@ -104,7 +106,22 @@ for group in "${wanted[@]}"; do
 done
 
 if has dx; then check_group docker; fi
+if has vx; then check_user libvirtdbus; fi
 if has ai; then check_user ollama; fi
+
+# Fedora's fixed GIDs, which ferret-mx.conf repeats.
+for pair in kvm:36 video:39 input:104 render:105; do
+  name=${pair%%:*} want=${pair#*:}
+  entry=$(getent group "$name") || entry=""
+  gid=$(cut -d: -f3 <<<"$entry")
+  if [[ $gid == "$want" ]]; then ok "group $name has GID $want"; else bad "group $name has GID ${gid:-none}, not $want"; fi
+done
+
+# ── Device permissions ─────────────────────────────────────────────────────────
+echo "Device rules:"
+for rules in /usr/lib/udev/rules.d/70-ferret-*.rules; do
+  if result=$(udevadm verify "$rules" 2>&1); then ok "$rules"; else bad "$rules: $result"; fi
+done
 
 # ── Services ───────────────────────────────────────────────────────────────────
 echo "Services:"
@@ -121,7 +138,7 @@ enabled() {  # enabled [--global] <unit>...
   done
 }
 
-enabled ferret-hostname.service ferret-flatpak.service ferret-groups.service ferret-rfkill.service
+enabled ferret-hostname.service ferret-flatpak.service ferret-groups.service ferret-groups.path ferret-rfkill.service
 if has nvidia; then enabled nvidia-persistenced.service nvidia-cdi-refresh.path nvidia-cdi-refresh.service; fi
 if has dx; then
   enabled containerd.service docker.service docker.socket podman.socket buildkit.socket
