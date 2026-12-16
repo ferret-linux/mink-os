@@ -1,0 +1,25 @@
+# Open WebUI, as a rootless podman quadlet. `ai-webui enable` copies this to
+# ~/.config/containers/systemd/ and starts it; it is off by default.
+[Unit]
+Description=Open WebUI (chat UI for the local ollama)
+After=network-online.target
+
+[Container]
+ContainerName=open-webui
+Image=ghcr.io/open-webui/open-webui:main
+AutoUpdate=registry
+# Host networking reaches ollama on 127.0.0.1:11434; HOST keeps the UI itself
+# on loopback, so it isn't exposed to the network.
+Network=host
+Environment=HOST=127.0.0.1
+Environment=PORT=3000
+Environment=OLLAMA_BASE_URL=http://127.0.0.1:11434
+Volume=open-webui:/app/backend/data
+
+[Service]
+Restart=on-failure
+# The first start pulls a large image.
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target

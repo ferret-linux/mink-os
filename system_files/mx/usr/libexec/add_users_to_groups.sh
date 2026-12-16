@@ -15,6 +15,8 @@ GROUPS_TO_ADD=(
     plugdev     # openrazer needs it
     libvirt     # kvm/libvirt needs it
     gamemode    # gamemode needs it
+    render      # GPU compute (/dev/dri/renderD*): Vulkan, Level Zero, ROCm
+    video       # video devices and GPU access on older setups
 )
 UID_MIN=1000
 UID_MAX=60000   # exclusive — effective human range: 1000–59999
@@ -41,7 +43,7 @@ for group in "${GROUPS_TO_ADD[@]}"; do
     fi
     for user in "${USERS[@]}"; do
         user_groups=$(id -nG -- "$user")
-    if grep -qw "$group" <<<"$user_groups"; then
+        if grep -qw "$group" <<<"$user_groups"; then
             echo "${user} already in ${group} — skipping"
         else
             usermod -aG "$group" "$user"

@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# What this machine has for local AI: GPUs and NPU, the backends llama.cpp
+# finds, VRAM, and whether ollama is up.
+set -euo pipefail
+
+shopt -s inherit_errexit
+
+section() {
+    local text
+    text=$(gum style --foreground 212 --bold "$1")
+    printf '\n%s\n' "$text"
+}
+
+# ── GPUs and NPU ───────────────────────────────────────────────────────────────
+section "GPUs"
+devices=$(lspci -nn) || devices=""
+gpus=$(grep -E 'VGA|3D controller|Display controller' <<<"$devices") || gpus=""
+printf '%s\n' "${gpus:-  none found}"
+
+if [[ -e /dev/accel/accel0 ]]; then
+    section "NPU"
+    echo "/dev/accel/accel0 present"
+fi
+
+if command -v nvidia-smi &>/dev/null; then
+    section "NVIDIA VRAM (used / total)"
+    vram=$(nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader) ||
+        vram="  nvidia-smi failed: is the driver loaded?"
+    printf '%s\n' "$vram"
+fi
+
+# ── llama.cpp backends ─────────────────────────────────────────────────────────
+section "llama.cpp devices"
+if command -v llama-cli &>/dev/null; then
+    list=$(llama-cli --list-devices 2>&1) || true
+    printf '%s\n' "$list"
+else
+    echo "  llama-cli not installed"
+fi
+
+# ── ollama ─────────────────────────────────────────────────────────────────────
+section "ollama"
+state=$(systemctl is-active ollama.service) || true
+echo "service: ${state:-unknown}"
+if version=$(curl -fsS --max-time 3 http://127.0.0.1:11434/api/version 2>/dev/null); then
+    echo "api:     http://127.0.0.1:11434 ${version}"
+    models=$(ollama list 2>/dev/null) || models=""
+    printf '%s\n' "${models:-  no models yet: ollama pull <model>}"
+else
+    echo "api:     not answering (sudo systemctl start ollama)"
+fi
+
+# ── Versions ───────────────────────────────────────────────────────────────────
+section "Packages"
+for pkg in ollama ollama-nvidia llama-cpp llama-cpp-nvidia whisper-cpp whisper-cpp-nvidia voxtype; do
+    if rpm -q "$pkg" &>/dev/null; then
+        rpm -q --qf '%{NAME} %{VERSION}-%{RELEASE}\n' "$pkg"
+    fi
+done

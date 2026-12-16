@@ -30,6 +30,10 @@ jobs:
           - image_name: mink-os-vx-nvidia
           - image_name: mink-os-gx-nvidia
           - image_name: mink-os-mx-nvidia
+          - image_name: mink-os-ai
+          - image_name: mink-os-ax
+          - image_name: mink-os-ai-nvidia
+          - image_name: mink-os-ax-nvidia
 
     steps:
       - name: Free Disk Space

@@ -41,6 +41,14 @@ jobs:
             base_image: quay.io/fedora/fedora-bootc:latest
           - image_name: mink-os-mx-nvidia
             base_image: quay.io/fedora/fedora-bootc:latest
+          - image_name: mink-os-ai
+            base_image: quay.io/fedora/fedora-bootc:latest
+          - image_name: mink-os-ax
+            base_image: quay.io/fedora/fedora-bootc:latest
+          - image_name: mink-os-ai-nvidia
+            base_image: quay.io/fedora/fedora-bootc:latest
+          - image_name: mink-os-ax-nvidia
+            base_image: quay.io/fedora/fedora-bootc:latest
 
     steps:
       - name: Free Disk Space

@@ -77,26 +77,26 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
         *) : ;; \
     esac
 
-# ── Developer packages (*-dx / *-dx-nvidia / *-vx / *-vx-nvidia image variants only) ─
+# ── Developer packages (*-dx / *-vx / *-ax and their -nvidia variants only) ─
 # -vx is the same as -dx (it gets the identical dx-setup.sh package set)
-# plus an additional vx-setup.sh step below.
+# plus an additional vx-setup.sh step below. -ax is -vx plus the AI step.
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache \
     --mount=type=cache,dst=/var/log \
     --mount=type=tmpfs,dst=/tmp \
     case "${IMAGE_NAME}" in \
-        *-dx|*-dx-*|*-vx|*-vx-*) bash /ctx/dx-setup.sh ;; \
+        *-dx|*-dx-*|*-vx|*-vx-*|*-ax|*-ax-*) bash /ctx/dx-setup.sh ;; \
         *) : ;; \
     esac
 
-# ── Virtualization packages (*-vx / *-vx-nvidia image variants only) ──
+# ── Virtualization packages (*-vx / *-ax and their -nvidia variants only) ──
 # vx = dx + vx-setup.sh (libvirt/qemu/incus virtualization stack).
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache \
     --mount=type=cache,dst=/var/log \
     --mount=type=tmpfs,dst=/tmp \
     case "${IMAGE_NAME}" in \
-        *-vx|*-vx-*) bash /ctx/vx-setup.sh ;; \
+        *-vx|*-vx-*|*-ax|*-ax-*) bash /ctx/vx-setup.sh ;; \
         *) : ;; \
     esac
 
@@ -123,13 +123,26 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
         *) : ;; \
     esac
 
-# ── CUDA packages (*-dx-nvidia / *-vx-nvidia image variants only) ──
+# ── CUDA packages (*-dx-nvidia / *-vx-nvidia / *-ai-nvidia / *-ax-nvidia only) ──
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache \
     --mount=type=cache,dst=/var/log \
     --mount=type=tmpfs,dst=/tmp \
     case "${IMAGE_NAME}" in \
-        *-dx-nvidia|*-vx-nvidia) bash /ctx/cuda.sh ;; \
+        *-dx-nvidia|*-vx-nvidia|*-ai-nvidia|*-ax-nvidia) bash /ctx/cuda.sh ;; \
+        *) : ;; \
+    esac
+
+# ── Local AI (*-ai / *-ax and their -nvidia variants only) ─────
+# ai = essentials + ai-setup.sh; ax = vx + ai-setup.sh. ollama, llama.cpp,
+# whisper.cpp and voxtype from ferret-pkgs, with CUDA backends and cuDNN on
+# -nvidia variants and Intel Level Zero/NPU runtimes on the others.
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache \
+    --mount=type=cache,dst=/var/log \
+    --mount=type=tmpfs,dst=/tmp \
+    case "${IMAGE_NAME}" in \
+        *-ai|*-ai-*|*-ax|*-ax-*) bash /ctx/ai-setup.sh ;; \
         *) : ;; \
     esac
 
@@ -147,7 +160,6 @@ RUN mkdir -p /usr/lib/opt && \
 RUN dnf remove -y \
     nano \
     htop \
-    nvtop \
     micro \
     toolbox \
     firefox \
@@ -158,6 +170,12 @@ RUN dnf remove -y \
     jack-audio-connection-kit \
     gstreamer1-plugins-bad-free \
     gstreamer1-plugins-bad-free-extras
+
+# nvtop is the GPU monitor the AI images install; the others drop it.
+RUN case "${IMAGE_NAME}" in \
+        *-ai|*-ai-*|*-ax|*-ax-*) : ;; \
+        *) ! rpm -q nvtop >/dev/null || dnf remove -y nvtop ;; \
+    esac
 
 # ── Package version lock ─────────────────────────────────────
 # Lock all installed packages to their current versions/releases,
@@ -193,14 +211,15 @@ RUN sed -i 's/^NAME=.*/NAME="MinkOS"/' /usr/lib/os-release && \
     sed -i 's/^PRETTY_NAME=.*/PRETTY_NAME="MinkOS Linux"/' /usr/lib/os-release
 
 # ── System files ─────────────────────────────────────────────
-# system_files/ is split per flavor (mini, essentials, dx, gx, vx). Layer the
+# system_files/ is split per flavor (mini, essentials, dx, gx, vx, ai). Layer the
 # matching subfolders onto the rootfs using the SAME selection logic as
 # the package-install steps above:
 #   mini        -> ALL variants
 #   essentials  -> all variants EXCEPT *-mx / *-mx-nvidia
-#   dx          -> *-dx / *-dx-nvidia / *-vx / *-vx-nvidia variants (vx = dx + vx)
+#   dx          -> *-dx / *-vx / *-ax and their -nvidia variants
 #   gx          -> *-gx / *-gx-nvidia variants only
-#   vx          -> *-vx / *-vx-nvidia variants only (layered on top of dx)
+#   vx          -> *-vx / *-ax and their -nvidia variants (layered on top of dx)
+#   ai          -> *-ai / *-ax and their -nvidia variants (ax = vx + ai)
 # `cp -a src/. /` merges directory contents onto root without clobbering
 # the whole tree. Git keeps no read-only modes and sudo ignores a sudoers
 # drop-in others can read, so the drop-ins are made 0440 and visudo fails the
@@ -212,7 +231,7 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
         *) cp -a /ctx/system_files/essentials/. / ;; \
     esac && \
     case "${IMAGE_NAME}" in \
-        *-dx|*-dx-*|*-vx|*-vx-*) cp -a /ctx/system_files/dx/. / ;; \
+        *-dx|*-dx-*|*-vx|*-vx-*|*-ax|*-ax-*) cp -a /ctx/system_files/dx/. / ;; \
         *) : ;; \
     esac && \
     case "${IMAGE_NAME}" in \
@@ -220,7 +239,11 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
         *) : ;; \
     esac && \
     case "${IMAGE_NAME}" in \
-        *-vx|*-vx-*) cp -a /ctx/system_files/vx/. / ;; \
+        *-vx|*-vx-*|*-ax|*-ax-*) cp -a /ctx/system_files/vx/. / ;; \
+        *) : ;; \
+    esac && \
+    case "${IMAGE_NAME}" in \
+        *-ai|*-ai-*|*-ax|*-ax-*) cp -a /ctx/system_files/ai/. / ;; \
         *) : ;; \
     esac && \
     chmod 0440 /etc/sudoers.d/* && \
@@ -248,13 +271,13 @@ RUN systemctl enable ferret-libvirt-fix.service || true && \
     systemctl enable ferret-groups.service && \
     systemctl enable ferret-rfkill.service
 
-# ── Rootless docker + rootless nerdctl (*-dx / *-vx variants only) ──
+# ── Rootless docker + rootless nerdctl (*-dx / *-vx / *-ax variants only) ──
 # Per-user daemons (system_files/dx/usr/lib/systemd/user/), started at login
 # for every human user. Rootful docker/containerd are enabled in dx-setup.sh.
 # BuildKit backs `nerdctl build`: socket-activated for rootful, and a user
 # unit inside each user's rootless containerd for rootless.
 RUN case "${IMAGE_NAME}" in \
-        *-dx|*-dx-*|*-vx|*-vx-*) \
+        *-dx|*-dx-*|*-vx|*-vx-*|*-ax|*-ax-*) \
             systemctl enable buildkit.socket && \
             systemctl --global enable docker.service containerd.service buildkit.service ;; \
         *) : ;; \

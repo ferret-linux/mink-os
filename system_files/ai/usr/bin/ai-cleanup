@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Free disk space taken by local AI models: ollama models, the Hugging Face
+# cache, and whisper.cpp models. Asks before removing anything.
+set -euo pipefail
+
+shopt -s inherit_errexit
+
+HF_CACHE=${HF_HOME:-${XDG_CACHE_HOME:-$HOME/.cache}/huggingface}
+WHISPER_MODELS=${XDG_DATA_HOME:-$HOME/.local/share}/whisper-cpp/models
+
+size_of() {
+    local out
+    out=$(du -sh "$1" 2>/dev/null) || out="?"
+    printf '%s' "${out%%$'\t'*}"
+}
+
+title=$(gum style --foreground 212 --bold 'ai cleanup')
+gum style \
+    --border rounded \
+    --border-foreground 212 \
+    --padding "0 1" \
+    "$title" \
+    "" \
+    "Asks before each step:" \
+    "  • ollama models to remove" \
+    "  • the Hugging Face cache ($HF_CACHE)" \
+    "  • whisper.cpp models ($WHISPER_MODELS)"
+
+echo
+
+# ── step 1: ollama models (picked) ─────────────────────────────────────────────
+listing=$(ollama list 2>/dev/null) || listing=""
+models=$(awk 'NR > 1 { print $1 }' <<<"$listing")
+if [[ -n $models ]]; then
+    picked=$(gum choose --no-limit --header "ollama models to remove (space to pick, enter to confirm):" <<<"$models") || picked=""
+    while read -r model; do
+        [[ -n $model ]] || continue
+        ollama rm "$model"
+        gum log --level info "Removed $model"
+    done <<<"$picked"
+else
+    gum log --level info "No ollama models (or ollama is not running)"
+fi
+
+# ── step 2: Hugging Face cache (prompted) ──────────────────────────────────────
+if [[ -d $HF_CACHE ]]; then
+    size=$(size_of "$HF_CACHE")
+    if gum confirm "Remove the Hugging Face cache ($size)?"; then
+        rm -rf "${HF_CACHE:?}"
+        gum log --level info "Removed $HF_CACHE"
+    fi
+fi
+
+# ── step 3: whisper.cpp models (prompted) ──────────────────────────────────────
+if [[ -d $WHISPER_MODELS ]]; then
+    size=$(size_of "$WHISPER_MODELS")
+    if gum confirm "Remove the whisper.cpp models ($size)?"; then
+        rm -rf "${WHISPER_MODELS:?}"
+        gum log --level info "Removed $WHISPER_MODELS"
+    fi
+fi
+
+echo
+gum style --foreground 212 --bold "  Done"

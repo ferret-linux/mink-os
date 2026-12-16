@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Open WebUI for the local ollama, as a rootless podman quadlet: off until
+# enabled, and only on 127.0.0.1.
+set -euo pipefail
+
+shopt -s inherit_errexit
+
+TEMPLATE=/usr/share/ferret-ai/open-webui.container
+QUADLET_DIR=${XDG_CONFIG_HOME:-$HOME/.config}/containers/systemd
+QUADLET=$QUADLET_DIR/open-webui.container
+URL=http://127.0.0.1:3000
+
+usage() {
+    cat <<EOF
+Usage: ai-webui <command>
+
+  enable    install Open WebUI for this user and start it (first start pulls the image)
+  disable   stop it and remove it (chats and settings stay in the open-webui volume)
+  status    show whether it is running
+  open      open $URL in the browser
+EOF
+}
+
+if [[ $EUID -eq 0 ]]; then
+    echo "Run ai-webui as your user, not root: it is a rootless container." >&2
+    exit 1
+fi
+
+case "${1:-}" in
+    enable)
+        mkdir -p "$QUADLET_DIR"
+        install -m 0644 "$TEMPLATE" "$QUADLET"
+        systemctl --user daemon-reload
+        gum spin --spinner dot --title "Pulling and starting Open WebUI (first time takes a while)..." -- \
+            systemctl --user start open-webui.service
+        gum log --level info "Open WebUI is starting at $URL"
+        ;;
+    disable)
+        systemctl --user stop open-webui.service 2>/dev/null || true
+        rm -f "$QUADLET"
+        systemctl --user daemon-reload
+        gum log --level info "Open WebUI removed. Its data stays in the podman volume 'open-webui'."
+        ;;
+    status)
+        if [[ ! -f $QUADLET ]]; then
+            echo "Open WebUI is not enabled (ai-webui enable)."
+            exit 0
+        fi
+        systemctl --user --no-pager status open-webui.service || true
+        ;;
+    open)
+        xdg-open "$URL"
+        ;;
+    -h|--help|help|"")
+        usage
+        ;;
+    *)
+        usage >&2
+        exit 1
+        ;;
+esac
