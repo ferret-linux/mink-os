@@ -306,6 +306,20 @@ RUN rm -rf /usr/share/applications/input-remapper-gtk.desktop && \
     rm -rf /usr/share/applications/nvim.desktop && \
     rm -rf /usr/share/applications/yazi.desktop
 
+# ── Groups and system users, made at build time ────────────────
+# Every sysusers.d declaration (packages' and system_files') goes into the
+# image's /etc/group and /etc/passwd now. The sysusers.d files stay as the
+# backup: systemd-sysusers re-creates any that are missing at every boot,
+# which is what keeps them on machines whose /etc/group was changed locally.
+RUN systemd-sysusers
+
+# ── Verify the image ────────────────────────────────────────────
+# Fails the build on a missing group or system user, a service not enabled,
+# a missing command, an AI backend library that doesn't resolve, or a
+# system_files overlay that wasn't applied.
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    bash /ctx/verify-image.sh /ctx
+
 # ── Installed package count ──────────────────────────────────
 # Just a quick sanity check/log of how many packages ended up
 # in the image — no version locking applied.
