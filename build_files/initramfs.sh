@@ -2,11 +2,12 @@
 
 set -ouex pipefail
 
+shopt -s inherit_errexit
 ### Rebuild initramfs
 
 # rpm-ostree wraps dracut for use inside the build; fall back to the
 # regular binary if that wrapper isn't present.
-if [ -f "/usr/libexec/rpm-ostree/wrapped/dracut" ]; then
+if [[ -f "/usr/libexec/rpm-ostree/wrapped/dracut" ]]; then
     DRACUT="/usr/libexec/rpm-ostree/wrapped/dracut"
 else
     DRACUT="/usr/bin/dracut"

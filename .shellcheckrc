@@ -1,0 +1,7 @@
+source-path=SCRIPTDIR
+external-sources=true
+
+# Every optional check, except SC2250 (braces around every variable): these
+# scripts write $var and use ${var} only where it is needed.
+enable=all
+disable=SC2250

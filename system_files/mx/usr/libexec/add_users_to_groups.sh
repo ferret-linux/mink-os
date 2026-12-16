@@ -5,6 +5,7 @@
 # ================================================================
 set -euo pipefail
 
+shopt -s inherit_errexit
 # ── CONFIG — add or remove groups here as needed ──────────────
 GROUPS_TO_ADD=(
     i2c         # low-latency peripherals
@@ -21,8 +22,10 @@ UID_MAX=60000   # exclusive — effective human range: 1000–59999
 [[ "$EUID" -ne 0 ]] && { echo "Please run this script as root (sudo $0)" >&2; exit 1; }
 
 # ── Collect human users (real UID range, excluding non-login shells) ──
-mapfile -t USERS < <(awk -F: -v min="$UID_MIN" -v max="$UID_MAX" \
+USERS=$(awk -F: -v min="$UID_MIN" -v max="$UID_MAX" \
     '$3>=min && $3<max && $7!~/(nologin|false|sync)$/ {print $1}' /etc/passwd)
+# An empty list is no users, not one empty name.
+if [[ -n $USERS ]]; then mapfile -t USERS <<<"$USERS"; else USERS=(); fi
 
 if [[ "${#USERS[@]}" -eq 0 ]]; then
     echo "No human users found — nothing to do."
@@ -37,7 +40,8 @@ for group in "${GROUPS_TO_ADD[@]}"; do
         continue
     fi
     for user in "${USERS[@]}"; do
-        if id -nG -- "$user" | grep -qw "$group"; then
+        user_groups=$(id -nG -- "$user")
+    if grep -qw "$group" <<<"$user_groups"; then
             echo "${user} already in ${group} — skipping"
         else
             usermod -aG "$group" "$user"

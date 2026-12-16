@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+shopt -s inherit_errexit
 if ! command -v flatpak &>/dev/null; then
     echo "flatpak not found in PATH" >&2
     exit 1
 fi
 
+title=$(gum style --foreground 212 --bold 'flatpak cleanup')
 gum style \
     --border rounded \
     --border-foreground 212 \
     --padding "0 1" \
-    "$(gum style --foreground 212 --bold 'flatpak cleanup')" \
+    "$title" \
     "" \
     "Running:" \
     "  • flatpak repair --user" \

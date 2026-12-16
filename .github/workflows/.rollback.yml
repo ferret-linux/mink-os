@@ -47,8 +47,8 @@ jobs:
         run: |
           OLD_DIGEST=$(cat /home/runner/work/rollback/${{ matrix.image_name }}-old-digest)
           NEW_VERSION_ID=$(cat /home/runner/work/rollback/${{ matrix.image_name }}-new-version-id)
-          echo "old_digest=${OLD_DIGEST}" >> $GITHUB_OUTPUT
-          echo "new_version_id=${NEW_VERSION_ID}" >> $GITHUB_OUTPUT
+          echo "old_digest=${OLD_DIGEST}" >> "$GITHUB_OUTPUT"
+          echo "new_version_id=${NEW_VERSION_ID}" >> "$GITHUB_OUTPUT"
           echo "Old digest: ${OLD_DIGEST:-none}"
           echo "New version ID to delete: ${NEW_VERSION_ID}"
 

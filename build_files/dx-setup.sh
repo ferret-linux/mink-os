@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euxo pipefail
 
+shopt -s inherit_errexit
 # ---------------------------------------------------------------------------
 # Package groups (arrays). Keep these separated/commented for readability;
 # they all get flattened into ONE dnf transaction below.

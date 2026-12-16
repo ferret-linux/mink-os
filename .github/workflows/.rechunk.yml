@@ -53,7 +53,8 @@ jobs:
 
       - name: Rechunk
         run: |
-          export CHUNKAH_CONFIG_STR="$(podman inspect ghcr.io/ferret-linux/${{ matrix.image_name }}:latest)"
+          CHUNKAH_CONFIG_STR="$(podman inspect "ghcr.io/ferret-linux/${{ matrix.image_name }}:latest")"
+          export CHUNKAH_CONFIG_STR
           podman run --rm \
             "--mount=type=image,src=ghcr.io/ferret-linux/${{ matrix.image_name }}:latest,target=/chunkah" \
             -e CHUNKAH_CONFIG_STR \

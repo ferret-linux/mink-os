@@ -21,7 +21,7 @@
 #   export DISABLE_FERRET_BASH_COMPLETION=1
 
 # Bash, interactive, and only once
-[ -n "$BASH_VERSION" ] || return 0
+[[ -n $BASH_VERSION ]] || return 0
 [[ $- == *i* ]] || return 0
 [[ -z $__ferret_loaded ]] || return 0
 __ferret_loaded=1
@@ -35,7 +35,7 @@ __ferret_loaded=1
 
 # ---- Homebrew (first, so the tools below are found) ----
 if [[ -x /home/linuxbrew/.linuxbrew/bin/brew && -z $DISABLE_HOMEBREW ]]; then
-  eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv bash)"
+  __ferret_init=$(/home/linuxbrew/.linuxbrew/bin/brew shellenv bash) && eval "$__ferret_init"
 fi
 
 # ---- History ----
@@ -63,8 +63,9 @@ fi
 # ---- Modern CLI suggestions ----
 # Bash has no preexec hook, so the tip appears after the command runs
 __ferret_tip() {
-  local num cmd next better
-  read -r num cmd next _ <<< "$(HISTTIMEFORMAT='' history 1)"
+  local num cmd next better last
+  last=$(HISTTIMEFORMAT='' history 1)
+  read -r num cmd next _ <<< "$last"
 
   # Skip the first prompt (old history) and repeated entries
   if [[ -z ${__ferret_last+x} || $num == "$__ferret_last" ]]; then
@@ -90,26 +91,27 @@ __ferret_tip() {
 
 # ---- Prompt hook: tips, then history sharing ----
 __ferret_prompt() {
-  local rc=$?
+  local rc=$? last
   [[ -z $DISABLE_MODERN_CLI_SUGGESTIONS ]] && __ferret_tip
   if [[ -z $DISABLE_FERRET_BASH_HISTORY ]]; then
     history -a
     history -n
     # Don't treat another session's command as this one's
-    read -r __ferret_last _ <<< "$(HISTTIMEFORMAT='' history 1)"
+    last=$(HISTTIMEFORMAT='' history 1)
+    read -r __ferret_last _ <<< "$last"
   fi
-  return $rc
+  return "$rc"
 }
 PROMPT_COMMAND="__ferret_prompt${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
 
 # ---- Prompt ----
 if [[ -z $DISABLE_STARSHIP ]] && command -v starship >/dev/null 2>&1; then
-  eval "$(starship init bash)"
+  __ferret_init=$(starship init bash) && eval "$__ferret_init"
 fi
 
 # ---- Directory jumping (after other prompt hooks) ----
 if [[ -z $DISABLE_ZOXIDE ]] && command -v zoxide >/dev/null 2>&1; then
-  eval "$(zoxide init bash)"
+  __ferret_init=$(zoxide init bash) && eval "$__ferret_init"
 fi
 
 # ---- CLI aliases ----

@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+shopt -s inherit_errexit
 if ! command -v podman &>/dev/null; then
     echo "podman not found in PATH" >&2
     exit 1
 fi
 
+title=$(gum style --foreground 212 --bold 'podman cleanup')
 gum style \
     --border rounded \
     --border-foreground 212 \
     --padding "0 1" \
-    "$(gum style --foreground 212 --bold 'podman cleanup')" \
+    "$title" \
     "" \
     "Running:" \
     "  • podman network prune -f" \
@@ -22,7 +24,8 @@ echo
 _tmp=$(mktemp)
 gum spin --spinner dot --title "Removing unused networks..." -- \
     bash -c "podman network prune -f > '$_tmp' 2>&1"
-gum log --level info "$(tail -1 "$_tmp")"
+_last=$(tail -1 "$_tmp")
+gum log --level info "$_last"
 rm -f "$_tmp"
 
 # ── step 2: images (prompted) ───────────────────────────────────────────────────
@@ -30,13 +33,15 @@ if gum confirm "Remove all unused images (not just dangling)?"; then
     _tmp=$(mktemp)
     gum spin --spinner dot --title "Removing all unused images..." -- \
         bash -c "podman image prune -a -f > '$_tmp' 2>&1"
-    gum log --level info "$(tail -1 "$_tmp")"
+    _last=$(tail -1 "$_tmp")
+    gum log --level info "$_last"
     rm -f "$_tmp"
 else
     _tmp=$(mktemp)
     gum spin --spinner dot --title "Removing dangling images..." -- \
         bash -c "podman image prune -f > '$_tmp' 2>&1"
-    gum log --level info "$(tail -1 "$_tmp")"
+    _last=$(tail -1 "$_tmp")
+    gum log --level info "$_last"
     rm -f "$_tmp"
 fi
 

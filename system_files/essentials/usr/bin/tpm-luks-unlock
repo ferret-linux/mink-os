@@ -14,6 +14,7 @@
 #   slot; the fallback passphrase is never removed either way.
 
 set -euo pipefail
+shopt -s inherit_errexit
 [[ $EUID -ne 0 ]] && exec sudo bash "$0" "$@"
 
 ok()   { printf '\033[1;32m%s\033[0m\n' "$*"; }
@@ -74,5 +75,7 @@ PCRS="${PCRS:-7}"
 
 systemd-cryptenroll --wipe-slot=tpm2 --tpm2-device=auto --tpm2-pcrs="$PCRS" "${PIN_ARG[@]}" "$CRYPT_DISK"
 
-ok "TPM2 enrolled - device: $CRYPT_DISK | PCRs: $PCRS | PIN: $([[ ${#PIN_ARG[@]} -gt 0 ]] && echo yes || echo no)"
+PIN_USED=no
+[[ ${#PIN_ARG[@]} -gt 0 ]] && PIN_USED=yes
+ok "TPM2 enrolled - device: $CRYPT_DISK | PCRs: $PCRS | PIN: $PIN_USED"
 warn "Reboot to verify. Fallback passphrase remains available."

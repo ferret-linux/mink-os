@@ -13,6 +13,7 @@
 #   Secure Boot must be enabled for MOK enrollment to have any effect.
 set -euo pipefail
 
+shopt -s inherit_errexit
 MOK="/etc/pki/akmods/certs/ferret-mok.der"
 PASSWORD="ferret"
 

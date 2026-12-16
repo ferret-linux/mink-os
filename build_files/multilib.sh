@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euxo pipefail
 
+shopt -s inherit_errexit
 # ---------------------------------------------------------------------------
 # multilib.sh — 32-bit (i686) compatibility libraries for gaming.
 #

@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euxo pipefail
 
+shopt -s inherit_errexit
 # Env-Vars
 KERNEL_VERSION="$(rpm -q kernel --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}' | tail -1)"
 

@@ -44,7 +44,7 @@ jobs:
         run: |
           OLD_DIGEST=$(podman manifest inspect ghcr.io/ferret-linux/${{ matrix.image_name }}:latest 2>/dev/null \
             | jq -r '.manifests[0].digest // empty' || true)
-          echo "old_digest=${OLD_DIGEST}" >> $GITHUB_OUTPUT
+          echo "old_digest=${OLD_DIGEST}" >> "$GITHUB_OUTPUT"
           echo "Old digest: ${OLD_DIGEST:-none}"
 
       - name: Download Rechunked Artifact
@@ -94,7 +94,7 @@ jobs:
           done
 
           DIGEST="$(< "${DIGESTFILE}")"
-          echo "remote_digest=${DIGEST}" >> $GITHUB_OUTPUT
+          echo "remote_digest=${DIGEST}" >> "$GITHUB_OUTPUT"
 
           # Sign the exact manifest that ended up in the registry. podman's
           # own sigstore attachment is not reliably published, so the tag
@@ -119,7 +119,7 @@ jobs:
             -H "X-GitHub-Api-Version: 2022-11-28" \
             /orgs/ferret-linux/packages/container/${{ matrix.image_name }}/versions \
             | jq -r 'sort_by(.created_at) | last | .id')
-          echo "new_version_id=${NEW_VERSION_ID}" >> $GITHUB_OUTPUT
+          echo "new_version_id=${NEW_VERSION_ID}" >> "$GITHUB_OUTPUT"
           echo "New version ID: ${NEW_VERSION_ID}"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

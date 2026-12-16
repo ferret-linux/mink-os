@@ -9,6 +9,7 @@
 # so a later `docker context use default` (rootful) sticks.
 set -euo pipefail
 
+shopt -s inherit_errexit
 : "${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}"
 
 if docker --context=default context inspect rootless &>/dev/null; then
