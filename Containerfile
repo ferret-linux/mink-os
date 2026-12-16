@@ -226,6 +226,10 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     chmod 0440 /etc/sudoers.d/* && \
     visudo -c -q
 
+# ── Setup Zsh shell config sourcing ───────────────────────────
+RUN test -f /etc/zshrc && \
+    echo '[[ -r /usr/share/ferret-shell/ferret.zsh ]] && source /usr/share/ferret-shell/ferret.zsh' >> /etc/zshrc
+
 # ── Disable broken/unwanted services ──────────────────────────
 RUN systemctl disable flatpak-add-fedora-repos.service && \
     systemctl disable bootc-fetch-apply-updates.timer && \

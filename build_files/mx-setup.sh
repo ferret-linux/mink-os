@@ -148,7 +148,9 @@ CORE_SYSTEM=(
 SHELL_TERMINAL=(
   zsh
   fish
+  bash
   nushell
+  bash-completion
   zsh-autosuggestions
   zsh-syntax-highlighting
 )
