@@ -114,6 +114,7 @@ KERNEL_MODULES=(
   "kmod-evdi-${KERNEL_VERSION}"
   "kmod-zenergy-${KERNEL_VERSION}"
   "kmod-v4l2loopback-${KERNEL_VERSION}"
+  "kmod-sc0710-${KERNEL_VERSION}"
   "kernel-devel-matched-${KERNEL_VERSION}"
 )
 
@@ -128,6 +129,7 @@ KMOD_PACKAGES=(
   zfs-dracut
   displaylink
   v4l2loopback
+  sc0710
   python3-pyzfs
 )
 

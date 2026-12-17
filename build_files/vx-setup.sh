@@ -164,6 +164,9 @@ VIRT_KERNEL_MODULES=(
 
 VIRT_KMOD_PACKAGES=(
   kvmfr-kmod-common
+  # Built from the same Looking Glass release as kmod-kvmfr: the client
+  # must match the host running in the VM.
+  looking-glass-client
 )
 
 INCUS=(
@@ -203,6 +206,26 @@ dnf install -y --setopt=install_weak_deps=False "${ALL_PACKAGES[@]}"
 
 # Rebuild module dependencies (kernel modules are now installed above)
 depmod -a "${KERNEL_VERSION}"
+
+# Looking Glass: libvirt only lets a VM open the devices in
+# cgroup_device_acl, so /dev/kvmfr0 must be added to it or a VM using
+# kvmfr will not start. This is libvirt's default list (commented out in
+# qemu.conf) plus /dev/kvmfr0; libvirt adds /dev/kvm itself.
+QEMU_CONF=/etc/libvirt/qemu.conf
+grep -q '^#cgroup_device_acl = \[$' "$QEMU_CONF" || {
+  echo "qemu.conf no longer has the commented cgroup_device_acl block: review it" >&2
+  exit 1
+}
+cat >> "$QEMU_CONF" <<'EOF'
+
+# Looking Glass (kvmfr) — added by mink-os build_files/vx-setup.sh
+cgroup_device_acl = [
+    "/dev/null", "/dev/full", "/dev/zero",
+    "/dev/random", "/dev/urandom",
+    "/dev/ptmx", "/dev/userfaultfd",
+    "/dev/kvmfr0"
+]
+EOF
 
 # Settings
 systemctl enable incus-user.socket
