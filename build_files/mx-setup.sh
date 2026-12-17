@@ -120,6 +120,8 @@ GSTREAMER_PLUGINS=(
 
 CORE_SYSTEM=(
   xsel
+  mise
+  which
   xclip
   otter
   audit
@@ -165,7 +167,6 @@ CLI_TOOLS=(
   btop
   curl
   neovim
-  mise
   zfetch
   zoxide
   fd-find
