@@ -30,6 +30,7 @@ AI_TOOLS=(
   nvtop                     # GPU monitor
   clinfo                    # OpenCL devices
   wtype                     # voxtype types into Wayland windows with it
+  herdr                     # tmux but ai agent oriented
 )
 
 AI_NVIDIA=(

@@ -105,8 +105,12 @@ MUSL_TOOLCHAIN=(
 )
 
 DEV_TOOLS=(
+  act
+  yamllint
   waydroid
+  shellcheck
   android-tools
+  markdownlint-cli2
 )
 
 FUSE_TOOLS=(
