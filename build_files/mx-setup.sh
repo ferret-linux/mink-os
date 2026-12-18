@@ -130,7 +130,6 @@ CORE_SYSTEM=(
   udisks2
   flatpak
   freerdp
-  nodejs26
   plymouth
   cliphist
   i2c-tools
@@ -139,10 +138,12 @@ CORE_SYSTEM=(
   brew-helpers
   shadow-utils
   wl-clipboard
+  nodejs26-bin
   inotify-tools
   unbound-anchor
   usb_modeswitch
   zram-generator
+  nodejs26-npm-bin
   kernel-tools-libs
   kernel-modules-extra
   systemd-oomd-defaults
