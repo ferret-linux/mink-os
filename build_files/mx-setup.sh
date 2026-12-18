@@ -130,6 +130,7 @@ CORE_SYSTEM=(
   udisks2
   flatpak
   freerdp
+  nodejs26
   plymouth
   cliphist
   i2c-tools
