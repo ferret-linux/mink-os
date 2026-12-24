@@ -3,7 +3,7 @@ set -euxo pipefail
 
 shopt -s inherit_errexit
 # Env-Vars
-KERNEL_VERSION="$(rpm -q kernel --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}' | tail -1)"
+KERNEL_VERSION="$(rpm -q kernel --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}' | sort -V | tail -1)"
 
 # ---------------------------------------------------------------------------
 # Package groups (arrays). Keep these separated/commented for readability;
@@ -118,14 +118,13 @@ KERNEL_MODULES=(
   "kernel-devel-matched-${KERNEL_VERSION}"
 )
 
+# No libzfs*/libzpool*/libnvpair*/libuutil* names here: their suffixes are
+# the ZFS branch's SONAMEs (libzfs6 on 2.3, libzfs7 on 2.4) and change when
+# the kmods repo moves branches. The zfs package Requires the right ones.
 KMOD_PACKAGES=(
   zfs
   libevdi
-  libzfs7
   zenergy
-  libuutil3
-  libzpool7
-  libnvpair3
   zfs-dracut
   displaylink
   v4l2loopback

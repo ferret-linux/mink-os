@@ -4,7 +4,7 @@ set -ouex pipefail
 
 shopt -s inherit_errexit
 # Env-Vars
-KERNEL_VERSION="$(rpm -q kernel --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}' | tail -1)"
+KERNEL_VERSION="$(rpm -q kernel --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}' | sort -V | tail -1)"
 
 # Add Nvidia Drivers Repo
 dnf config-manager addrepo --from-repofile=https://negativo17.org/repos/fedora-nvidia.repo
