@@ -196,6 +196,11 @@ rpmkeys --dbpath "${ROOTLESS_TMP}/rpmdb" --checksig "${ROOTLESS_TMP}"/docker-ce-
     tar -x ./usr/bin/dockerd-rootless.sh
 )
 install -m 0755 "${ROOTLESS_TMP}/usr/bin/dockerd-rootless.sh" /usr/bin/
+# The user docker.service passes CONTAINERD_ROOTLESS_ROOTLESSKIT_STATE_DIR to
+# let rootless docker and nerdctl run side by side; fail here, not at login,
+# if a future dockerd-rootless.sh drops the knob.
+grep -q 'CONTAINERD_ROOTLESS_ROOTLESSKIT_STATE_DIR' /usr/bin/dockerd-rootless.sh ||
+  { echo "dockerd-rootless.sh lost CONTAINERD_ROOTLESS_ROOTLESSKIT_STATE_DIR; the user docker.service depends on it" >&2; exit 1; }
 rm -rf "${ROOTLESS_TMP}"
 
 # Settings

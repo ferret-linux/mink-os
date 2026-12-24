@@ -13,6 +13,11 @@ ConditionUser=!@system
 
 [Service]
 Environment=PATH=/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin
+# dockerd-rootless.sh exits while the nerdctl rootless state dir exists
+# (moby#52171). The daemons share no sockets or state (nerdctl's containerd
+# listens on containerd-nerdctl.sock; ours spawns its own under docker/), so
+# point the existence check at a path nothing creates and run both.
+Environment="CONTAINERD_ROOTLESS_ROOTLESSKIT_STATE_DIR=%t/dockerd-rootless-no-containerd"
 ExecStart=/usr/bin/dockerd-rootless.sh
 # Create the "rootless" CLI context on first start and make it current.
 ExecStartPost=-/usr/libexec/docker-rootless-context

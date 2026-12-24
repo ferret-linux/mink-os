@@ -143,6 +143,14 @@ if has nvidia; then enabled nvidia-persistenced.service nvidia-cdi-refresh.path 
 if has dx; then
   enabled containerd.service docker.service docker.socket podman.socket buildkit.socket
   enabled --global docker.service containerd.service buildkit.service
+  # Rootless docker and nerdctl run side by side on separate containerd sockets.
+  if grep -q 'containerd-nerdctl.sock' /usr/lib/systemd/user/containerd.service &&
+    grep -q 'CONTAINERD_ROOTLESS_ROOTLESSKIT_STATE_DIR' /usr/lib/systemd/user/docker.service &&
+    [[ -x /usr/lib/systemd/user-environment-generators/90-ferret-containerd ]]; then
+    ok "rootless docker and nerdctl containerd sockets are split"
+  else
+    bad "rootless docker/nerdctl split-socket config missing"
+  fi
 fi
 if has vx; then enabled incus.socket incus-user.socket; fi
 if has ai; then enabled ollama.service; fi

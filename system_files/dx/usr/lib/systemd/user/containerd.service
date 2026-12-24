@@ -13,7 +13,14 @@ ConditionUser=!@system
 
 [Service]
 Environment=PATH=/usr/local/bin:/usr/bin:/usr/local/sbin:/usr/sbin
-ExecStart=/usr/bin/containerd-rootless.sh
+# Listen on a dedicated socket instead of containerd-rootless.sh's default:
+# dockerd-rootless.sh adopts a containerd already listening at the default
+# address for its own use, which breaks when the two daemons run in
+# different namespaces. Rootless docker spawns its own containerd (under
+# $XDG_RUNTIME_DIR/docker/containerd/); nerdctl clients find this one via
+# CONTAINERD_ADDRESS (user-environment-generators/90-ferret-containerd).
+# Plain path, no unix:// prefix: containerd's --address does not strip it.
+ExecStart=/usr/bin/containerd-rootless.sh --address /run/containerd/containerd-nerdctl.sock
 ExecReload=/bin/kill -s HUP $MAINPID
 TimeoutSec=0
 RestartSec=2

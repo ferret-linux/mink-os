@@ -1,0 +1,9 @@
+#!/bin/sh
+# Rootless nerdctl's containerd listens on a dedicated socket (see the user
+# containerd.service) so rootless docker can run beside it. Point containerd
+# clients in user sessions at it. Root keeps the system socket: sudo strips
+# this variable, and root's own sessions skip it below.
+if [ "$(id -u)" -eq 0 ]; then
+  exit 0
+fi
+printf 'CONTAINERD_ADDRESS=unix://%s/containerd/containerd-nerdctl.sock\n' "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
