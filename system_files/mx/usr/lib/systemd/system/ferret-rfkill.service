@@ -1,7 +1,7 @@
 [Unit]
 Description=Unblock all rfkill-managed radios at boot
-After=systemd-rfkill.service
-Wants=systemd-rfkill.service
+After=systemd-rfkill.socket
+Wants=systemd-rfkill.socket
 
 [Service]
 Type=oneshot
