@@ -26,7 +26,7 @@ const ferret_overrides = if ("/etc/nushell-ferret-overrides.nu" | path exists) {
 source $ferret_overrides
 
 def ferret-off [name: string] {
-    (($env.FERRET_DISABLE_ALL? | default "") != "") or (($env | get -i $name | default "") != "")
+    (($env.FERRET_DISABLE_ALL? | default "") != "") or ($name in $env and ($env | get $name) != "")
 }
 
 def ferret-use [tool: string, toggle: string] {
@@ -73,13 +73,13 @@ if (ferret-use zoxide DISABLE_ZOXIDE) {
     # Nushell starts without a PWD hook list, so there is no column to append to
     let folder_hooks = ($env.config.hooks.env_change? | default {})
     $env.config.hooks.env_change = ($folder_hooks | merge {
-        PWD: ($folder_hooks | get -i PWD | default [] | append {|_, dir| ^zoxide add -- $dir })
+        PWD: ($folder_hooks.PWD? | default [] | append {|_, dir| ^zoxide add -- $dir })
     })
 }
 
 # Real directories work like cd; anything else is looked up in zoxide
 def --env --wrapped z [...rest: directory] {
-    let arg = ($rest | get -i 0 | default "~")
+    let arg = ($rest | append "~" | first)
     let literal = ($rest | length) <= 1 and ($arg == "-" or ($arg | path expand | path type) == "dir")
 
     if $literal or not (ferret-use zoxide DISABLE_ZOXIDE) {
@@ -96,7 +96,7 @@ def --env --wrapped zi [...rest: string] {
 # Must be defined before the alias, so "cd" inside it is the built-in
 def --env --wrapped ferret-cd [...rest: directory] {
     if (ferret-off DISABLE_ZOXIDE_CD) {
-        cd ($rest | get -i 0 | default "~")
+        cd ($rest | append "~" | first)
     } else {
         z ...$rest
     }
@@ -126,8 +126,8 @@ def --wrapped upgrade [...args: string] { ^topgrade ...$args }
 if not (ferret-off DISABLE_MODERN_CLI_SUGGESTIONS) {
     $env.config.hooks.pre_execution = ($env.config.hooks.pre_execution? | default [] | append {||
         let words = (commandline | str trim | split row --regex '\s+')
-        let first = ($words | get -i 0)
-        let cmd = if $first == "sudo" { $words | get -i 1 } else { $first }
+        let first = ($words | append "" | first)
+        let cmd = if $first == "sudo" { $words | skip 1 | append "" | first } else { $first }
         let better = match $cmd {
             "rm" => "rm --trash"
             "cat" => "bat"
