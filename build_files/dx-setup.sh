@@ -21,7 +21,6 @@ BUILD_TOOLS=(
 
 DOCKER=(
   docker-ce
-  lazydocker
   docker-ce-cli
   containerd.io
   docker-buildx-plugin
@@ -47,7 +46,6 @@ NERDCTL=(
 PODMAN=(
   skopeo
   buildah
-  podman-tui
   podman-machine
 )
 
@@ -85,7 +83,6 @@ CLI_UTILS=(
 
 GIT_TOOLS=(
   gitui
-  lazygit
   gitleaks
   git-annex
   git-delta
