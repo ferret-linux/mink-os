@@ -59,6 +59,7 @@ STEAM_RUNTIME_DEPS=(
 GAMING_KERNEL_MODULES=(
   "kmod-xone-${KERNEL_VERSION}"
   "kmod-xpadneo-${KERNEL_VERSION}"
+  "kmod-xpad-noone-${KERNEL_VERSION}"
   "kmod-new-lg4ff-${KERNEL_VERSION}"
   "kmod-hid-tmff2-${KERNEL_VERSION}"
   "kmod-hid-fanatecff-${KERNEL_VERSION}"
@@ -70,8 +71,6 @@ GAMING_KMOD_PACKAGES=(
   hid-tmff2
   new-lg4ff
   hid-fanatecff
-  xone-kmod-common
-  xpadneo-kmod-common
   openrazer-kmod-common
 )
 
