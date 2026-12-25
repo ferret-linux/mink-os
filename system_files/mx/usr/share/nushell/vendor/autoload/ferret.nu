@@ -21,12 +21,12 @@
 const ferret_overrides = if ("/etc/nushell-ferret-overrides.nu" | path exists) {
     "/etc/nushell-ferret-overrides.nu"
 } else {
-    "/dev/null"
+    null
 }
 source $ferret_overrides
 
 def ferret-off [name: string] {
-    (($env.FERRET_DISABLE_ALL? | default "") != "") or ($name in $env and ($env | get $name) != "")
+    (($env.FERRET_DISABLE_ALL? | default "") != "") or (($env | get -o $name | default "") != "")
 }
 
 def ferret-use [tool: string, toggle: string] {
@@ -70,16 +70,14 @@ if (ferret-use starship DISABLE_STARSHIP) {
 # ---- Directory jumping (zoxide) ----
 # Record every directory change so zoxide can learn it
 if (ferret-use zoxide DISABLE_ZOXIDE) {
-    # Nushell starts without a PWD hook list, so there is no column to append to
-    let folder_hooks = ($env.config.hooks.env_change? | default {})
-    $env.config.hooks.env_change = ($folder_hooks | merge {
-        PWD: ($folder_hooks.PWD? | default [] | append {|_, dir| ^zoxide add -- $dir })
-    })
+    $env.config.hooks.env_change.PWD = (
+        $env.config.hooks.env_change.PWD? | default [] | append {|_, dir| ^zoxide add -- $dir }
+    )
 }
 
 # Real directories work like cd; anything else is looked up in zoxide
 def --env --wrapped z [...rest: directory] {
-    let arg = ($rest | append "~" | first)
+    let arg = ($rest | get -o 0 | default "~")
     let literal = ($rest | length) <= 1 and ($arg == "-" or ($arg | path expand | path type) == "dir")
 
     if $literal or not (ferret-use zoxide DISABLE_ZOXIDE) {
@@ -96,7 +94,7 @@ def --env --wrapped zi [...rest: string] {
 # Must be defined before the alias, so "cd" inside it is the built-in
 def --env --wrapped ferret-cd [...rest: directory] {
     if (ferret-off DISABLE_ZOXIDE_CD) {
-        cd ($rest | append "~" | first)
+        cd ($rest | get -o 0 | default "~")
     } else {
         z ...$rest
     }
@@ -126,8 +124,8 @@ def --wrapped upgrade [...args: string] { ^topgrade ...$args }
 if not (ferret-off DISABLE_MODERN_CLI_SUGGESTIONS) {
     $env.config.hooks.pre_execution = ($env.config.hooks.pre_execution? | default [] | append {||
         let words = (commandline | str trim | split row --regex '\s+')
-        let first = ($words | append "" | first)
-        let cmd = if $first == "sudo" { $words | skip 1 | append "" | first } else { $first }
+        let first = ($words | get -o 0)
+        let cmd = if $first == "sudo" { $words | get -o 1 } else { $first }
         let better = match $cmd {
             "rm" => "rm --trash"
             "cat" => "bat"
