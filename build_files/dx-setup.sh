@@ -82,7 +82,6 @@ CLI_UTILS=(
 )
 
 GIT_TOOLS=(
-  gitui
   gitleaks
   git-annex
   git-delta
