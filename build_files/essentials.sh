@@ -96,7 +96,6 @@ UDEV_RULES=(
 NETWORKING_VPN=(
   openvpn
   usbguard
-  tailscale
   openconnect
   wireguard-tools
   NetworkManager-openvpn
