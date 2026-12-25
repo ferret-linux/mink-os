@@ -31,6 +31,11 @@ fi
 # ---- Load user overrides ----
 [[ -f "/etc/zsh-ferret-overrides" ]] && source "/etc/zsh-ferret-overrides"
 
+# The overrides can set the master bypass too
+if [[ -n "$FERRET_DISABLE_ALL" ]]; then
+  return
+fi
+
 # ---- History ----
 
 if [[ -z "$DISABLE_FERRET_ZSH_HISTORY" ]]; then
